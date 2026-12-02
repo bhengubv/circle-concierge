@@ -36,4 +36,19 @@ if ($downloadService -ne "$mobileId.AndroidModelDownloadForegroundService") {
     throw "The download service still has an old package name: $downloadService"
 }
 
+# Evaluate MSBuild rather than reading only XML: Directory.Build.props is
+# imported before UseMaui is declared in the app project, so a condition that
+# looks correct in the file can silently leave a release unsigned.
+foreach ($project in @('Concierge/Concierge.csproj', 'Concierge.Wear/Concierge.Wear.csproj')) {
+    $projectPath = Join-Path $root $project
+    $evaluated = & dotnet msbuild $projectPath '-p:TargetFramework=net10.0-android' '-p:Configuration=Release' '-getProperty:AndroidKeyStore' '-getProperty:AndroidPackageFormat' '-getProperty:AndroidSigningKeyAlias'
+    if ($LASTEXITCODE -ne 0) { throw "MSBuild evaluation failed for $project." }
+    $signing = $evaluated | ConvertFrom-Json
+    if ($signing.Properties.AndroidKeyStore -ne 'true' -or
+        $signing.Properties.AndroidPackageFormat -ne 'aab' -or
+        $signing.Properties.AndroidSigningKeyAlias -ne 'TheGeekAlias') {
+        throw "Production Android signing is not configured for $project."
+    }
+}
+
 Write-Output "Concierge release preflight passed: $mobileVersion-$mobileCode, $mobileId, $wearId, backup disabled."

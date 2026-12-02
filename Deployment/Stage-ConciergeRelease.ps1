@@ -2,11 +2,13 @@
 [CmdletBinding()]
 param(
     [Parameter(Mandatory)]
-    [ValidateSet('android-aab', 'android-apk', 'wear-aab', 'wear-apk', 'windows-x64', 'web', 'ios-ipa', 'linux-x64')]
+    [ValidateSet('android-aab', 'android-apk', 'wear-aab', 'wear-apk', 'windows-x64', 'web', 'ios-ipa', 'linux-x64', 'macos-pkg')]
     [string]$Platform,
 
     [Parameter(Mandatory)]
     [string]$ArtifactPath,
+
+    [string]$BuildRecordPath,
 
     [Parameter(Mandatory)]
     [ValidatePattern('^\d+\.\d+(?:\.\d+)?$')]
@@ -24,11 +26,13 @@ $sourceRoot = (Resolve-Path (Join-Path $PSScriptRoot '..')).Path
 $sourceFile = (Resolve-Path -LiteralPath $ArtifactPath).Path
 $artifact = Get-Item -LiteralPath $sourceFile
 if ($artifact.Length -eq 0) { throw 'The release artifact is empty.' }
+$sourceHash = (Get-FileHash -LiteralPath $sourceFile -Algorithm SHA256).Hash.ToLowerInvariant()
 
 $channel = switch ($Platform) {
     { $_ -in 'android-aab', 'wear-aab' } { 'Google'; break }
     'windows-x64' { 'Microsoft'; break }
     'ios-ipa' { 'Apple'; break }
+    'macos-pkg' { 'Apple'; break }
     'linux-x64' { 'Linux'; break }
     default { 'TheGeek' }
 }
@@ -36,6 +40,7 @@ $extension = switch ($Platform) {
     { $_ -in 'android-aab', 'wear-aab' } { '.aab'; break }
     { $_ -in 'android-apk', 'wear-apk' } { '.apk'; break }
     'ios-ipa' { '.ipa'; break }
+    'macos-pkg' { '.pkg'; break }
     'linux-x64' { '.tar.gz'; break }
     default { '.zip' }
 }
@@ -45,7 +50,27 @@ if (-not $artifact.Name.EndsWith($extension, [StringComparison]::OrdinalIgnoreCa
 
 # A readable ZIP and a platform entry establish structure, not signing or runtime quality.
 $structure = 'not-checked'
-if ($extension -ne '.tar.gz') {
+if ($extension -eq '.pkg') {
+    $stream = [IO.File]::OpenRead($sourceFile)
+    try {
+        $magic = [byte[]]::new(4)
+        if ($stream.Read($magic, 0, 4) -ne 4 -or
+            [Text.Encoding]::ASCII.GetString($magic) -ne 'xar!') {
+            throw 'The macOS package has no XAR header.'
+        }
+        $structure = 'xar-header-passed'
+    }
+    finally { $stream.Dispose() }
+}
+elseif ($extension -eq '.tar.gz') {
+    $entries = @(& tar -tzf $sourceFile 2>&1)
+    if ($LASTEXITCODE -ne 0 -or $entries.Count -eq 0 -or
+        -not @($entries | Where-Object { $_ -match '(^|/)Concierge\.Web(\.dll)?$' }).Count) {
+        throw 'The Linux archive is unreadable or missing Concierge.Web.'
+    }
+    $structure = 'tar-structure-passed'
+}
+else {
     Add-Type -AssemblyName System.IO.Compression
     $archive = [IO.Compression.ZipFile]::OpenRead($sourceFile)
     try {
@@ -73,6 +98,17 @@ if ($LASTEXITCODE -ne 0 -or $sourceCommit -notmatch '^[0-9a-f]{40}$') {
 }
 $sourceDirty = @(& git -C $sourceRoot status --porcelain=v1).Count -gt 0
 if ($LASTEXITCODE -ne 0) { throw 'The Concierge source status could not be established.' }
+$buildProvenanceVerified = $false
+if ($BuildRecordPath) {
+    $buildRecord = Get-Content -LiteralPath $BuildRecordPath -Raw | ConvertFrom-Json
+    if ($buildRecord.app -ne 'Concierge' -or $buildRecord.platform -ne $Platform -or
+        $buildRecord.sourceCommit -ne $sourceCommit -or $buildRecord.sourceClean -ne $true -or
+        $sourceDirty -or $buildRecord.artifact -ne $artifact.Name -or
+        [long]$buildRecord.bytes -ne $artifact.Length -or $buildRecord.sha256 -ne $sourceHash) {
+        throw 'The build record does not match this clean source and artifact.'
+    }
+    $buildProvenanceVerified = $true
+}
 
 $destination = Join-Path $DestinationRoot "$channel\Concierge\$VersionName-$VersionCode"
 $stagedFile = Join-Path $destination $artifact.Name
@@ -108,7 +144,6 @@ $temporaryManifest = Join-Path $destination ('.' + [guid]::NewGuid().ToString('N
 $artifactMoved = $false
 try {
     Copy-Item -LiteralPath $sourceFile -Destination $temporaryFile
-    $sourceHash = (Get-FileHash -LiteralPath $sourceFile -Algorithm SHA256).Hash.ToLowerInvariant()
     $stagedHash = (Get-FileHash -LiteralPath $temporaryFile -Algorithm SHA256).Hash.ToLowerInvariant()
     if ($sourceHash -ne $stagedHash) { throw 'The staged copy does not match the source artifact.' }
     $manifest.artifacts = @($manifest.artifacts) + @([ordered]@{
@@ -117,6 +152,7 @@ try {
         bytes = $artifact.Length
         sha256 = $stagedHash
         structure = $structure
+        buildProvenanceVerified = $buildProvenanceVerified
         signatureVerified = $false
         deviceSmokeTest = 'pending'
     })

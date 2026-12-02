@@ -52,6 +52,32 @@ try {
         if (-not (Test-Path -LiteralPath $staged)) { throw "$($case.Platform) went to the wrong channel." }
     }
 
+    $linuxRoot = Join-Path $fixturePath 'linux-source'
+    [IO.Directory]::CreateDirectory($linuxRoot) | Out-Null
+    Set-Content -LiteralPath (Join-Path $linuxRoot 'Concierge.Web') -Value 'fixture'
+    $linuxArchive = Join-Path $fixturePath 'Concierge-Linux-x64.tar.gz'
+    & tar -czf $linuxArchive -C $linuxRoot .
+    if ($LASTEXITCODE -ne 0) { throw 'Linux fixture archive creation failed.' }
+    & $stage -Platform linux-x64 -ArtifactPath $linuxArchive -VersionName 1.0 -VersionCode 1 -DestinationRoot $destination | Out-Null
+    if (-not (Test-Path -LiteralPath (Join-Path $destination 'Linux/Concierge/1.0-1/Concierge-Linux-x64.tar.gz'))) {
+        throw 'Linux archive went to the wrong channel.'
+    }
+
+    $macPackage = Join-Path $fixturePath 'Concierge-Mac.pkg'
+    [IO.File]::WriteAllBytes($macPackage, [Text.Encoding]::ASCII.GetBytes('xar!fixture'))
+    & $stage -Platform macos-pkg -ArtifactPath $macPackage -VersionName 1.0 -VersionCode 1 -DestinationRoot $destination | Out-Null
+    if (-not (Test-Path -LiteralPath (Join-Path $destination 'Apple/Concierge/1.0-1/Concierge-Mac.pkg'))) {
+        throw 'Mac package went to the wrong channel.'
+    }
+    $badMac = Join-Path $fixturePath 'bad.pkg'
+    [IO.File]::WriteAllBytes($badMac, [Text.Encoding]::ASCII.GetBytes('not-a-package'))
+    $badMacRejected = $false
+    try {
+        & $stage -Platform macos-pkg -ArtifactPath $badMac -VersionName 1.0 -VersionCode 1 -DestinationRoot $destination | Out-Null
+    }
+    catch { $badMacRejected = $_.Exception.Message.Contains('XAR header') }
+    if (-not $badMacRejected) { throw 'A corrupt Mac package was accepted.' }
+
     $manifestPath = Join-Path $releaseDir 'release.json'
     $approved = Get-Content -LiteralPath $manifestPath -Raw | ConvertFrom-Json -AsHashtable
     $approved.publishReady = $true

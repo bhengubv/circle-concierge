@@ -63,6 +63,7 @@ work/
 
 # ---- Deployment artefacts + signing secrets --------------------------------
 Deployment/artifacts/
+Deployment/output/
 Deployment/secrets/
 
 # ---- Secrets ----------------------------------------------------------------

@@ -49,7 +49,10 @@
       2. setx ANDROID_KEYSTORE_PASS "<password>" — then OPEN A NEW SHELL
       3. Verify: pwsh -c "[Environment]::GetEnvironmentVariable('ANDROID_KEYSTORE_PASS','User')"
   -->
-  <PropertyGroup Condition="'$(UseMaui)' == 'true' AND $(TargetFramework.Contains('-android')) AND '$(Configuration)' == 'Release'">
+  <!-- Directory.Build.props is imported before UseMaui is set by the project.
+       Match the two application projects by name so both phone and native
+       Wear receive the same release signing identity. -->
+  <PropertyGroup Condition="('$(MSBuildProjectName)' == 'Concierge' OR '$(MSBuildProjectName)' == 'Concierge.Wear') AND $(TargetFramework.Contains('-android')) AND '$(Configuration)' == 'Release'">
     <AndroidPackageFormat>aab</AndroidPackageFormat>
     <AndroidKeyStore>true</AndroidKeyStore>
     <AndroidSigningKeyStore>$(USERPROFILE)\keystore\TheGeekAlias.keystore</AndroidSigningKeyStore>
