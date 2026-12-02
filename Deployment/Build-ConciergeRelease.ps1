@@ -44,7 +44,7 @@ $args.Add('publish')
 switch ($Platform) {
     'windows-x64' {
         $args.AddRange([string[]]@($mobile, '-c', 'Release', '-f', 'net10.0-windows10.0.19041.0',
-            '-r', 'win-x64', '-p:TargetFrameworks=net10.0-windows10.0.19041.0',
+            '-r', 'win-x64',
             '-p:RuntimeIdentifierOverride=win-x64', '-p:WindowsPackageType=None',
             '-p:WindowsAppSDKSelfContained=true', '-p:SelfContained=true', '-o', $publish))
     }
@@ -68,7 +68,7 @@ switch ($Platform) {
     'macos-pkg' {
         $entitlements = Join-Path $root 'Concierge/Platforms/MacCatalyst/Entitlements.plist'
         $args.AddRange([string[]]@($mobile, '-c', 'Release', '-f', 'net10.0-maccatalyst',
-            '-r', "maccatalyst-$MacArchitecture", '-p:TargetFrameworks=net10.0-maccatalyst',
+            '-r', "maccatalyst-$MacArchitecture",
             '-p:CreatePackage=true', '-p:EnableCodeSigning=true',
             '-p:EnablePackageSigning=true', '-p:UseHardenedRuntime=true',
             "-p:CodesignKey=$env:CONCIERGE_MAC_CODESIGN_KEY",
