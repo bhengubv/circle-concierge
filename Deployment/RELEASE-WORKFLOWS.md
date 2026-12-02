@@ -19,7 +19,7 @@ it does not depend on an optional sibling CircleAI source being present.
 | Android phone | Windows with Android workload and production keystore | `./Deployment/Build-ConciergeRelease.ps1 -Platform android-aab` | Signed AAB. Verify certificate, package ID/version, 16 KB native libraries, Play validation and a release-mode device journey. |
 | Android Wear | Windows with Android workload and production keystore | `./Deployment/Build-ConciergeRelease.ps1 -Platform wear-aab` | Signed AAB. Verify the watch ABI, SDK target, certificate and a real watch journey. |
 | Web | Any .NET 10 build host | `./Deployment/Build-ConciergeRelease.ps1 -Platform web` | ASP.NET ZIP. Run live browser journeys on the intended host and verify person-bound sign-in before opening the public route. |
-| Linux x64 | Native Linux with .NET 10 SDK and PowerShell 7 | `./Deployment/Build-ConciergeRelease.ps1 -Platform linux-x64` | Self-contained ASP.NET host tarball. This is the Concierge Web experience in a browser, **not a native Linux GUI**. Install and smoke-test on a clean Linux machine. |
+| Linux x64 | Native Linux with .NET 10 SDK, Bash and Python 3 | `bash Deployment/build-concierge-linux.sh` | Self-contained ASP.NET host tarball. This is the Concierge Web experience in a browser, **not a native Linux GUI**. Install and smoke-test on a clean Linux machine. |
 | macOS | Native Mac with Xcode, .NET 10 MAUI workload, Developer ID app/installer identities and provision | `./Deployment/Build-ConciergeRelease.ps1 -Platform macos-pkg` | Signed Mac Catalyst PKG. Verify `pkgutil --check-signature`, notarization/Gatekeeper and a clean-Mac journey. Set `CONCIERGE_MAC_CODESIGN_KEY`, `CONCIERGE_MAC_INSTALLER_KEY` and `CONCIERGE_MAC_PROVISION` in the Mac build environment. |
 
 For Android, provide the production keystore through
@@ -56,7 +56,8 @@ candidate fails this gate; it must not be described as a release.
 The older `Build-Maui.ps1` covers Android/iOS only and is not this five-target
 release gate. The Mac Catalyst workflow runs on the Mac itself; it does not
 connect through a Windows-to-Mac helper. The Linux workflow likewise runs on
-Linux. This keeps each build within its actual host toolchain.
+Linux and requires no PowerShell there. This keeps each build within its actual
+host toolchain.
 
 Concierge Code is a separate application and repository. Its four-RID desktop
 verification script and CI matrix must pass natively on Windows, Linux and
