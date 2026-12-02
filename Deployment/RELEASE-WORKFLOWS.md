@@ -27,6 +27,17 @@ For Android, provide the production keystore through
 password in `ANDROID_KEYSTORE_PASS` in the operator's environment. The
 keystore is never copied into the source tree or archive.
 
+For Web acceptance, extract the ZIP and start `dotnet Concierge.Web.dll`
+**from the extracted publish directory**. ASP.NET uses the working directory
+as its content root; starting the DLL from elsewhere can render HTML while
+serving every `wwwroot` asset as an empty response. Check that a CSS or
+JavaScript asset returns nonzero bytes, then run the pinned browser journeys
+with `CONCIERGE_WEB_TEST_URL` set to the local host URL. The 2026-12-02
+candidate passed both desktop and phone-width Chrome journeys when launched
+this way. The isolated test profile had no configured AI runtime, so its
+`/healthz` result was degraded; this browser check does not prove AI answers
+or public sign-in.
+
 Use `-DryRun` to check host selection and the target project without producing
 an artifact. The builder prints a path and SHA-256 when a package is made. It
 does not set a release ready flag. The staging script checks archive structure
