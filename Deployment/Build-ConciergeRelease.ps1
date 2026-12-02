@@ -83,6 +83,7 @@ switch ($Platform) {
 # checked-in local package folder; %3B is MSBuild's escaped list separator.
 $localPackageFeed = Join-Path $root 'local-packages'
 $args.Add("-p:RestoreSources=https://api.nuget.org/v3/index.json%3B$localPackageFeed")
+$args.Add('--tl:off')
 
 if (-not $DryRun -and $Platform -eq 'macos-pkg') {
     foreach ($key in @('CONCIERGE_MAC_CODESIGN_KEY', 'CONCIERGE_MAC_INSTALLER_KEY',
