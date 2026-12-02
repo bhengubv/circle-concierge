@@ -15,7 +15,7 @@ it does not depend on an optional sibling CircleAI source being present.
 
 | Target | Build host | Command | Package and remaining acceptance |
 | --- | --- | --- | --- |
-| Windows x64 | Windows with .NET 10 MAUI workload | `./Deployment/Build-ConciergeRelease.ps1 -Platform windows-x64` | Self-contained unpackaged ZIP. Install and smoke-test on a clean Windows machine; verify executable signing if distributing outside a trusted channel. |
+| Windows x64 | Windows with .NET 10 MAUI workload | `./Deployment/Build-ConciergeRelease.ps1 -Platform windows-x64` | Unpackaged ZIP with the Windows App SDK bundled; .NET 10 runtime remains a machine prerequisite. Install and smoke-test on a clean Windows machine; verify executable signing if distributing outside a trusted channel. |
 | Android phone | Windows with Android workload and production keystore | `./Deployment/Build-ConciergeRelease.ps1 -Platform android-aab` | Signed AAB. Verify certificate, package ID/version, 16 KB native libraries, Play validation and a release-mode device journey. |
 | Android Wear | Windows with Android workload and production keystore | `./Deployment/Build-ConciergeRelease.ps1 -Platform wear-aab` | Signed AAB. Verify the watch ABI, SDK target, certificate and a real watch journey. |
 | Web | Any .NET 10 build host | `./Deployment/Build-ConciergeRelease.ps1 -Platform web` | ASP.NET ZIP. Run live browser journeys on the intended host and verify person-bound sign-in before opening the public route. |

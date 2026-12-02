@@ -44,9 +44,8 @@ $args.Add('publish')
 switch ($Platform) {
     'windows-x64' {
         $args.AddRange([string[]]@($mobile, '-c', 'Release', '-f', 'net10.0-windows10.0.19041.0',
-            '-r', 'win-x64',
             '-p:RuntimeIdentifierOverride=win-x64', '-p:WindowsPackageType=None',
-            '-p:WindowsAppSDKSelfContained=true', '-p:SelfContained=true', '-o', $publish))
+            '-p:WindowsAppSDKSelfContained=true', '-o', $publish))
     }
     'android-aab' {
         $args.AddRange([string[]]@($mobile, '-c', 'Release', '-f', 'net10.0-android',
