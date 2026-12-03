@@ -2,7 +2,7 @@
 @inject IConversationStore Store
 
 <div class="room">
-    <div class="room-top"><a class="room-back" href="@($"/chat/{ConversationId}")">Conversation</a><h1>Files and activity</h1></div>
+    <div class="room-top"><a class="room-back" href="@($"chat/{ConversationId}")">Conversation</a><h1>Files and activity</h1></div>
     <p class="room-lede">Recorded file reads, writes, edits and command results. Commands can change files, but their side effects are not itemized here. Changes made by external services are not reported unless they publish file activity.</p>
     <div class="room-body">
         <button class="btn" @onclick="ReloadAsync">Refresh</button>

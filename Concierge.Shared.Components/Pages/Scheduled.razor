@@ -5,7 +5,7 @@
 @inject BackgroundRuns Runs
 
 <div class="room">
-    <div class="room-top"><a class="room-back" href="/">Workspace</a><h1>Scheduled</h1></div>
+    <div class="room-top"><a class="room-back" href="./">Workspace</a><h1>Scheduled</h1></div>
     <p class="room-lede">Ask Concierge to do something later, once or repeatedly.</p>
     <div class="room-body">
         <p class="room-note" role="status">@Worker.Status</p>
@@ -41,7 +41,7 @@
                 @if (task.Error is not null) { <p role="alert">@task.Error</p> }
                 @if (task.Result is not null) { <details><summary>Last result</summary><AssistantContent Content="@task.Result" /></details> }
                 <div class="schedule-actions">
-                    @if (task.ConversationId is { } conversationId) { <a class="btn" href="@($"/chat/{conversationId}")">Open progress and result</a> }
+                    @if (task.ConversationId is { } conversationId) { <a class="btn" href="@($"chat/{conversationId}")">Open progress and result</a> }
                     @if (task.State == "Running")
                     {
                         <button class="btn" @onclick="() => Stop(task)">Stop and pause</button>

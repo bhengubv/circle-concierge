@@ -8,7 +8,7 @@
 <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <base href="/" />
+    <base href="@BaseHref" />
     <ResourcePreloader />
     <link rel="stylesheet" href="_content/MudBlazor/MudBlazor.min.css" />
     <link rel="stylesheet" href="@Assets["app.css"]" />
@@ -33,3 +33,10 @@
 </body>
 
 </html>
+
+@code {
+    [Inject] private IHttpContextAccessor HttpContextAccessor { get; set; } = default!;
+
+    private string BaseHref => Concierge.Web.Hosting.WebPathBase.BaseHref(
+        HttpContextAccessor.HttpContext?.Request.PathBase ?? PathString.Empty);
+}

@@ -46,7 +46,7 @@
             {
                 _focusAfterRender = true;
                 var path = Nav.ToBaseRelativePath(Nav.Uri);
-                if (path.Length > 0 && !path.StartsWith("chat", StringComparison.OrdinalIgnoreCase)) Nav.NavigateTo("/chat");
+                if (path.Length > 0 && !path.StartsWith("chat", StringComparison.OrdinalIgnoreCase)) Nav.NavigateTo("chat");
                 StateHasChanged();
             });
         }

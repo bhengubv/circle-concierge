@@ -15,7 +15,7 @@
 
 <div class="room">
     <div class="room-top">
-        <a class="room-back" href="/">
+        <a class="room-back" href="./">
             <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="15 6 9 12 15 18"/></svg>
             Workspace
         </a>
@@ -64,7 +64,7 @@
                                 var id = conversation.Id;
 
                                 <div class="row">
-                                    <a class="row-name" href="@($"/chat/{id}")">
+                                    <a class="row-name" href="@($"chat/{id}")">
                                         @conversation.Title
                                         <span class="row-sub">@RelativeTime(conversation.UpdatedAt)</span>
                                     </a>

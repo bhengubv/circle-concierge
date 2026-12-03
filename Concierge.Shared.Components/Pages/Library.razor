@@ -6,7 +6,7 @@
 
 <div class="room">
     <div class="room-top">
-        <a class="room-back" href="/">Workspace</a>
+        <a class="room-back" href="./">Workspace</a>
         <h1>Library</h1>
     </div>
     <p class="room-lede">Your conversations and the work they produced, together.</p>
@@ -118,7 +118,7 @@
             foreach (var conversation in conversations)
             {
                 _items.Add(new LibraryItem(conversation.Title, "Conversation", "Recent work",
-                    conversation.UpdatedAt, $"/chat/{conversation.Id}", "conversation", conversation.Id));
+                    conversation.UpdatedAt, $"chat/{conversation.Id}", "conversation", conversation.Id));
             }
             var events = await Conversations.ReadArtifactEventsAsync(OwnerId);
             foreach (var entry in events)
@@ -128,7 +128,7 @@
                         var artifact = JsonSerializer.Deserialize<ConversationArtifactRecord>(entry.Data);
                         if (artifact is null) continue;
                         _items.Add(new LibraryItem(artifact.Name, "Creation", titles.GetValueOrDefault(entry.ConversationId, "Conversation"),
-                            entry.CreatedAt, $"/chat/{entry.ConversationId}", "creation", entry.ConversationId, artifact.SourceEventId, artifact.MediaType));
+                            entry.CreatedAt, $"chat/{entry.ConversationId}", "creation", entry.ConversationId, artifact.SourceEventId, artifact.MediaType));
                     }
                     catch (JsonException) { _error = "Some saved output records could not be read. Their source conversations are still listed."; }
                 }
@@ -141,7 +141,7 @@
                     : project.Name;
                 _items.Add(new LibraryItem(artifact.Name, "Project file", context,
                     artifact.CreatedAt,
-                    artifact.ConversationId is { } id ? $"/chat/{id}" : $"/projects?project={project.Id}", "creation", artifact.ConversationId));
+                    artifact.ConversationId is { } id ? $"chat/{id}" : $"projects?project={project.Id}", "creation", artifact.ConversationId));
             }
         }
         catch (Exception ex) { _error = $"Could not load the complete library: {ex.Message}"; }

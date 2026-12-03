@@ -67,7 +67,7 @@
     }
 
     <aside class="ws-side @(_drawerOpen ? "is-open" : null)">
-        <a class="ws-brand" href="/">
+        <a class="ws-brand" href="./">
             <span class="ws-brand-dot" aria-hidden="true"></span>
             <span class="ws-brand-mark" aria-hidden="true"><svg viewBox="0 0 24 24"><use href="#cm-icon-circle" /></svg></span>
             <span class="ws-brand-lockup"><strong>Concierge</strong><small>by Circle</small></span>
@@ -82,7 +82,7 @@
                 <span class="ws-item-label">New conversation</span>
                 <span class="ws-start-hint">Start here</span>
             </button>
-            <a class="ws-item ws-project-link" href="@(_active is null ? "/projects" : $"/projects?conversation={_active.Id}")" @onclick="CloseDrawer">
+            <a class="ws-item ws-project-link" href="@(_active is null ? "projects" : $"projects?conversation={_active.Id}")" @onclick="CloseDrawer">
                 <span class="ws-new-thread-mark" aria-hidden="true">◇</span>
                 <span class="ws-item-label">Projects</span>
                 <span class="ws-start-hint">Organize bigger goals</span>
@@ -119,7 +119,7 @@
                         @foreach (var conversation in (_allThreads ? _conversations : _conversations.Take(3)))
                         {
                             var conv = conversation;
-                            <a class="ws-item @(conv.Id == _active?.Id ? "is-active" : null)" href="@($"/chat/{conv.Id}")">
+                            <a class="ws-item @(conv.Id == _active?.Id ? "is-active" : null)" href="@($"chat/{conv.Id}")">
                                 @*
                                     A thread you have left can still be working.
                                     Without this the run is invisible: leaving

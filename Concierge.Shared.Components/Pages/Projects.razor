@@ -17,7 +17,7 @@
 
 <main class="projects-page" aria-labelledby="projects-heading" aria-busy="@(_loading ? "true" : "false")">
     <header class="projects-header">
-        <a class="projects-back" href="/">← Back to Concierge</a>
+        <a class="projects-back" href="./">← Back to Concierge</a>
         <p class="projects-eyebrow">YOUR WORK</p>
         <h1 id="projects-heading">Projects</h1>
         <p class="projects-intro">Keep a bigger goal, its workflows, decisions, and outputs together. A simple chat can stay a simple chat.</p>
@@ -152,7 +152,7 @@
                         <ul class="startup-conversation-list">
                             @foreach (var conversationId in _selectedStartup.ConversationIds)
                             {
-                                <li><a href="@($"/chat/{conversationId}?startup={_selectedStartup.Id}")">Open business planning conversation</a></li>
+                                <li><a href="@($"chat/{conversationId}?startup={_selectedStartup.Id}")">Open business planning conversation</a></li>
                             }
                         </ul>
                     </section>
@@ -274,7 +274,7 @@
                         <div class="project-creative-workspaces" aria-label="Concierge Code workspaces">
                             @foreach (var kind in ConciergeCodeWorkspaces.All)
                             {
-                                <a class="project-creative-workspace" href="@($"/projects/{_selected.Id}/studio/{kind.Id}")">
+                                <a class="project-creative-workspace" href="@($"projects/{_selected.Id}/studio/{kind.Id}")">
                                     <strong>@kind.Title</strong><span>@kind.Summary</span>
                                 </a>
                             }
@@ -478,7 +478,7 @@
                                         {
                                             <time datetime="@at.ToString("O")">@at.ToLocalTime().ToString("g")</time>
                                         }
-                                        <a href="@($"/chat/{activity.ConversationId}?project={_selected.Id}")">Open conversation</a>
+                                        <a href="@($"chat/{activity.ConversationId}?project={_selected.Id}")">Open conversation</a>
                                     </div>
                                 </li>
                             }
@@ -518,7 +518,7 @@
                                         <nav class="project-workspace-conversations" aria-label="Workspace conversations">
                                             @foreach (var conversationId in workspace.ConversationIds)
                                             {
-                                                <a href="@($"/chat/{conversationId}?project={_selected.Id}&workspace={workspace.Id}")">Open conversation</a>
+                                                <a href="@($"chat/{conversationId}?project={_selected.Id}&workspace={workspace.Id}")">Open conversation</a>
                                             }
                         </nav>
                     }
@@ -756,7 +756,7 @@
                                     <strong>@artifact.Name</strong><span>@artifact.MediaType</span>
                                     @if (artifact.ConversationId is { } sourceConversationId)
                                     {
-                                        <a href="@($"/chat/{sourceConversationId}?project={_selected.Id}")">Open in conversation</a>
+                                        <a href="@($"chat/{sourceConversationId}?project={_selected.Id}")">Open in conversation</a>
                                     }
                                     else
                                     {
@@ -768,7 +768,7 @@
                             {
                                 <li data-conversation-artifact="@artifact.ArtifactId">
                                     <strong>@artifact.Name</strong><span>@artifact.MediaType</span>
-                                    <a href="@($"/chat/{artifact.ConversationId}?project={_selected.Id}")">Open in conversation</a>
+                                    <a href="@($"chat/{artifact.ConversationId}?project={_selected.Id}")">Open in conversation</a>
                                 </li>
                             }
                         </ul>
@@ -922,7 +922,7 @@
             {
                 ConversationIds = _selected.ConversationIds.Append(conversation.Id).Distinct().ToArray(),
             });
-            Nav.NavigateTo($"/chat/{conversation.Id}?project={_selected.Id}");
+            Nav.NavigateTo($"chat/{conversation.Id}?project={_selected.Id}");
         });
     }
 
@@ -942,7 +942,7 @@
                     SlidesConversationId = conversation.Id,
                 });
             }
-            Nav.NavigateTo($"/chat/{conversation.Id}?project={_selected.Id}&canvas=slides");
+            Nav.NavigateTo($"chat/{conversation.Id}?project={_selected.Id}&canvas=slides");
         });
     }
 
@@ -955,7 +955,7 @@
 
     private string ConversationReturnHref(Guid conversationId, ConciergeProject project)
     {
-        var href = $"/chat/{conversationId}?project={project.Id}";
+        var href = $"chat/{conversationId}?project={project.Id}";
         if (WorkspaceId is { } workspaceId
             && project.Workspaces.Any(workspace => workspace.Id == workspaceId
                 && workspace.ConversationIds.Contains(conversationId)))
@@ -1443,7 +1443,7 @@
         => _projectToLink = Guid.TryParse(args.Value?.ToString(), out var id) ? id : null;
 
     private void StartPlanningForStartup(Guid startupId)
-        => Nav.NavigateTo($"/chat?startup={startupId}");
+        => Nav.NavigateTo($"chat?startup={startupId}");
 
     private async Task LinkProjectAsync()
     {

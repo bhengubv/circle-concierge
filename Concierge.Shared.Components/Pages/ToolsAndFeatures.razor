@@ -99,7 +99,7 @@
 
     private sealed record FeaturePack(string Name, string Summary, string StarterId, string[] SkillIds);
     private string ProjectHref(string starterId)
-        => ConversationId is { } id ? $"/projects?starter={starterId}&conversation={id}" : $"/projects?starter={starterId}";
+        => ConversationId is { } id ? $"projects?starter={starterId}&conversation={id}" : $"projects?starter={starterId}";
     private static readonly FeaturePack[] Packs =
     [
         new("Social Media Manager", "Plan campaigns, write posts and prepare creative work.", "social-media-manager", ["marketing-growth", "media-publishing-content-operations"]),

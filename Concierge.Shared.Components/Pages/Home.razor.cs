@@ -159,7 +159,7 @@ public partial class Home
                 {
                     _hint = "Got it. Sending…";
                     // Navigate first — decorations are fire-and-forget.
-                    Nav.NavigateTo("/chat?voice=1");
+                    Nav.NavigateTo("chat?voice=1");
                     _ = FireSendEffectsAsync();
                 }
             }
@@ -203,11 +203,11 @@ public partial class Home
         }
         catch { }
         _hint = "Got it. Sending the picture to Bell…";
-        Nav.NavigateTo("/chat?image=1");
+        Nav.NavigateTo("chat?image=1");
     }
 
     private string SendHref => CanSend
-        ? $"/chat?q={Uri.EscapeDataString(_typed)}"
+        ? $"chat?q={Uri.EscapeDataString(_typed)}"
         : "javascript:void(0)";
 
     private void HandleSendSideEffects()
@@ -231,7 +231,7 @@ public partial class Home
         _sending = true;
         _bellState = "thinking";
         var prompt = Uri.EscapeDataString(_typed);
-        Nav.NavigateTo($"/chat?q={prompt}");
+        Nav.NavigateTo($"chat?q={prompt}");
         _ = FireSendEffectsAsync();
     }
 
@@ -285,6 +285,6 @@ public partial class Home
         // result that doesn't require the user to think of a question.
         // Wired to /chat with a special demo flag so the chat page can play
         // a scripted intro on the first turn.
-        Nav.NavigateTo("/chat?demo=1");
+        Nav.NavigateTo("chat?demo=1");
     }
 }

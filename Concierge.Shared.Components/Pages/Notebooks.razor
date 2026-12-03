@@ -7,7 +7,7 @@
 @inject IServiceProvider Services
 
 <div class="room">
-    <div class="room-top"><a class="room-back" href="/">Workspace</a><h1>Notebooks</h1></div>
+    <div class="room-top"><a class="room-back" href="./">Workspace</a><h1>Notebooks</h1></div>
     <p class="room-lede">Keep sources and instructions together, then talk about them.</p>
     <div class="room-body">
         @if (_error is not null) { <p role="alert" class="room-note">@_error</p> }
@@ -60,7 +60,7 @@
                 @if (_status is not null) { <p role="status" class="room-note">@_status</p> }
                 @foreach (var id in _selected.ConversationIds)
                 {
-                    <a href="@($"/chat/{id}")">Continue notebook conversation</a>
+                    <a href="@($"chat/{id}")">Continue notebook conversation</a>
                 }
             </section>
         }
@@ -149,7 +149,7 @@
             var conversation = await Conversations.StartAsync("local", _name);
             _selected = Store.LinkConversation(_selected!.Id, conversation.Id);
             await SyncWithDesktopAsync();
-            Navigation.NavigateTo($"/chat/{conversation.Id}");
+            Navigation.NavigateTo($"chat/{conversation.Id}");
         }
         catch (Exception ex) { _error = $"Could not start the conversation: {ex.Message}"; }
         finally { _starting = false; }

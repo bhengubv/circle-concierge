@@ -38,6 +38,15 @@ this way. The isolated test profile had no configured AI runtime, so its
 `/healthz` result was degraded; this browser check does not prove AI answers
 or public sign-in.
 
+For a proxy that preserves the `/concierge` request prefix, configure
+`Web__PathBase=/concierge`. The app strips that prefix before route matching
+and emits `<base href="/concierge/">` so scripts and UI links stay mounted.
+Run the mounted browser journeys with
+`CONCIERGE_WEB_TEST_PATH_BASE=/concierge`. This routing support does not
+enable public access: the production host still requires phone-approved,
+person-bound sign-in and owner isolation. Do not use the shared-key pilot
+switch as a public sign-in substitute.
+
 Use `-DryRun` to check host selection and the target project without producing
 an artifact. The builder prints a path and SHA-256 when a package is made. It
 does not set a release ready flag. The staging script checks archive structure

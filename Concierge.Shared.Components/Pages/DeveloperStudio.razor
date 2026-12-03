@@ -11,7 +11,7 @@
 
 <main class="developer-studio-page">
     <header class="developer-studio-head">
-        <a href="@($"/projects?project={ProjectId}")">← Project</a>
+        <a href="@($"projects?project={ProjectId}")">← Project</a>
         <div><p class="projects-eyebrow">@(_project?.Name ?? "PROJECT")</p><h1>Concierge Code · @(_kind?.Title ?? "Workspace")</h1></div>
         @if (_url is not null)
         {
@@ -25,7 +25,7 @@
     }
     else if (_kind is null)
     {
-        <p class="developer-studio-start" role="alert">This workspace is unavailable. <a href="@($"/projects?project={ProjectId}")">Return to the Project</a>.</p>
+        <p class="developer-studio-start" role="alert">This workspace is unavailable. <a href="@($"projects?project={ProjectId}")">Return to the Project</a>.</p>
     }
     else if (_url is null)
     {
@@ -36,7 +36,7 @@
             <nav class="developer-studio-workspaces" aria-label="Project workspaces">
                 @foreach (var kind in ConciergeCodeWorkspaces.All)
                 {
-                    <a class="@(kind.Id == _kind.Id ? "is-current" : "")" href="@($"/projects/{ProjectId}/studio/{kind.Id}")" aria-current="@(kind.Id == _kind.Id ? "page" : null)">@kind.Title</a>
+                    <a class="@(kind.Id == _kind.Id ? "is-current" : "")" href="@($"projects/{ProjectId}/studio/{kind.Id}")" aria-current="@(kind.Id == _kind.Id ? "page" : null)">@kind.Title</a>
                 }
             </nav>
             @if (_studio is null)
@@ -159,7 +159,7 @@
             {
                 ConversationIds = _project.ConversationIds.Append(conversation.Id).Distinct().ToArray(),
             });
-            Nav.NavigateTo($"/chat/{conversation.Id}?project={_project.Id}");
+            Nav.NavigateTo($"chat/{conversation.Id}?project={_project.Id}");
         }
         catch (Exception ex) { _error = ex.Message; }
         finally { _startingChat = false; }

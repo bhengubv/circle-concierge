@@ -11,3 +11,9 @@ data. The browser suite does not launch the server or create conversations.
 The suite uses Chrome and checks the Desktop and phone-width Web flows. The
 phone-width check is a browser viewport test, not a native Android test.
 Native Android behavior is covered separately by bUnit and device acceptance.
+
+For the reverse-proxy mount, start the isolated host with
+`Web__PathBase=/concierge`, set `CONCIERGE_WEB_TEST_URL` to its origin and
+`CONCIERGE_WEB_TEST_PATH_BASE=/concierge`, then run the browser suite. The
+mounted tests open Library, Projects and Settings and verify that requests
+stay under `/concierge/`. They are skipped for the usual root-mounted run.

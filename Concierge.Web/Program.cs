@@ -179,6 +179,13 @@ builder.Services.AddSingleton<IDeviceContext, HttpContextDeviceContext>();
 var app = builder.Build();
 
 // Configure the HTTP request pipeline.
+// The proxy must forward the original /concierge prefix. Strip it before routing,
+// while retaining Request.PathBase so links and static assets stay under the mount.
+var publicPathBase = WebPathBase.Parse(app.Configuration["Web:PathBase"]);
+if (publicPathBase.HasValue) app.UsePathBase(publicPathBase);
+// Explicit routing must follow UsePathBase so the Blazor circuit endpoint sees
+// the stripped path before antiforgery validates its negotiate request.
+app.UseRouting();
 if (!app.Environment.IsDevelopment())
 {
     app.UseExceptionHandler("/Error", createScopeForErrors: true);
