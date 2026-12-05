@@ -23,6 +23,10 @@
 
 <CircleIconSprite />
 @Body
+@if (Services.GetService(typeof(Concierge.Shared.Identity.PhoneQrInbox)) is Concierge.Shared.Identity.PhoneQrInbox)
+{
+    <PhonePairingApproval />
+}
 
 <div id="blazor-error-ui" data-nosnippet>
     Something went wrong.

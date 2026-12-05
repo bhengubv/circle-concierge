@@ -28,5 +28,7 @@
     </array>
     <key>XSAppIconAssets</key>
     <string>Assets.xcassets/appicon.appiconset</string>
+    <key>NSCameraUsageDescription</key>
+    <string>Scan a Concierge Web sign-in code so you can approve it on this phone.</string>
 </dict>
 </plist>

@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Sign in to Concierge</title>
+  <link rel="icon" href="./favicon.png">
+  <link rel="stylesheet" href="./_content/Concierge.Shared.Components/lib/circlemetro/tokens.css">
+  <link rel="stylesheet" href="./qr-signin.css">
+</head>
+<body>
+  <main>
+    <div class="mark" aria-hidden="true">◯</div>
+    <h1>Concierge</h1>
+    <p>Sign in to your online account in Concierge on your phone. Then open Settings → Scan Web sign-in QR, match the number and approve.</p>
+    <div id="qr" aria-label="QR code for phone sign-in"></div>
+    <p id="code" aria-label="Sign-in confirmation code"></p>
+    <p id="status" role="status" aria-live="polite">Preparing your code…</p>
+    <button id="again" type="button" hidden>Get a new code</button>
+  </main>
+  <script type="module" src="./qr-signin.mjs"></script>
+</body>
+</html>

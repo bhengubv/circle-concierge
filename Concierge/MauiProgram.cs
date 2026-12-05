@@ -34,6 +34,9 @@ using Concierge.DeveloperStudio;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Logging;
+#if ANDROID || IOS
+using ZXing.Net.Maui.Controls;
+#endif
 #if ANDROID
 using Concierge.Platforms.Android;
 #endif
@@ -94,6 +97,11 @@ public static class MauiProgram
 			{
 				fonts.AddFont("OpenSans-Regular.ttf", "OpenSansRegular");
 			});
+#if ANDROID || IOS
+		builder.UseBarcodeReader();
+		builder.Services.AddSingleton<Concierge.Shared.Identity.IPhoneQrScanner,
+			Concierge.Identity.MauiPhoneQrScanner>();
+#endif
 
 		builder.Services.AddMauiBlazorWebView();
 		builder.Services.AddFluxor(options => options.ScanAssemblies(
@@ -121,6 +129,23 @@ public static class MauiProgram
 			client.Timeout = TimeSpan.FromSeconds(20);
 		});
 		builder.Services.AddSingleton<IButlerAccountSession>(sp => sp.GetRequiredService<ButlerAccountSession>());
+		builder.Services.AddSingleton<Concierge.Shared.Identity.IPhoneWebKeyStore,
+			Concierge.Identity.MauiPhoneWebKeyStore>();
+		builder.Services.AddSingleton(_ => new Concierge.Shared.Identity.PhoneQrInbox(
+#if ANDROID
+			Android.Provider.Settings.Secure.GetString(Android.App.Application.Context.ContentResolver,
+				Android.Provider.Settings.Secure.AndroidId) ?? string.Empty
+#elif IOS
+			GetOrCreatePhonePairingId()
+#else
+			string.Empty
+#endif
+		));
+		builder.Services.AddHttpClient<Concierge.Shared.Identity.PhoneQrApprovalClient>(client =>
+		{
+			client.BaseAddress = Concierge.Shared.Identity.PhoneQrInbox.TrustedStudio;
+			client.Timeout = TimeSpan.FromSeconds(20);
+		});
 		builder.Services.AddHttpClient<WalletOverviewClient>(client =>
 		{
 			var walletApi = builder.Configuration["AppState:WalletApiUrl"] ?? "https://walletapi.thegeeknetwork.co.za/";
@@ -297,4 +322,18 @@ public static class MauiProgram
 
 		return builder.Build();
 	}
+
+#if IOS
+	private static string GetOrCreatePhonePairingId()
+	{
+		const string key = "concierge.phone-pairing-id";
+		var id = Microsoft.Maui.Storage.Preferences.Default.Get(key, string.Empty);
+		if (!Guid.TryParse(id, out var parsed) || parsed == Guid.Empty)
+		{
+			id = Guid.NewGuid().ToString("D");
+			Microsoft.Maui.Storage.Preferences.Default.Set(key, id);
+		}
+		return id;
+	}
+#endif
 }

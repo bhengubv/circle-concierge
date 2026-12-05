@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Concierge by Circle brings your chats, notes and projects into one place.">
+  <title>Concierge by Circle</title>
+  <link rel="icon" href="/concierge/favicon.png">
+  <link rel="stylesheet" href="/concierge/_content/Concierge.Shared.Components/lib/circlemetro/tokens.css">
+  <link rel="stylesheet" href="/concierge/landing.css">
+  <script type="module" src="/concierge/landing.mjs"></script>
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="/concierge" aria-label="Concierge home"><span class="mark" aria-hidden="true"></span><span><strong>Concierge</strong><small>by Circle</small></span></a>
+    <nav aria-label="Main navigation">
+      <a href="#make">What you can do</a>
+      <a href="#how">How it works</a>
+      <a class="nav-sign-in" href="/concierge/sign-in">Sign in</a>
+    </nav>
+    <button id="appearance" type="button" aria-label="Switch appearance">Light mode</button>
+  </header>
+  <main>
+    <section class="hero" aria-labelledby="hero-title">
+      <div class="hero-copy">
+        <p class="eyebrow">YOUR WORK, IN ONE PLACE</p>
+        <h1 id="hero-title">Make room for <em>what matters.</em></h1>
+        <p class="lead">Bring an idea, a note or a project. Concierge helps you turn it into work you can keep moving.</p>
+        <div class="hero-actions"><a class="primary" href="/concierge/sign-in">Open Concierge <span aria-hidden="true">↗</span></a><a class="secondary" href="#make">See what you can do</a></div>
+        <p class="hint">Sign in on the Web with Concierge on your phone.</p>
+      </div>
+      <div class="hero-visual" aria-hidden="true">
+        <div class="hero-ring"><span>B!</span></div>
+        <div class="floating-tile tile-one"><span>✦</span><strong>Ideas</strong><small>Start here</small></div>
+        <div class="floating-tile tile-two"><span>▦</span><strong>Studio</strong><small>Build it</small></div>
+        <div class="floating-tile tile-three"><span>◫</span><strong>Library</strong><small>Keep it</small></div>
+      </div>
+    </section>
+    <section id="make" class="section" aria-labelledby="make-title">
+      <div class="section-heading"><p class="eyebrow">WHAT YOU CAN DO</p><h2 id="make-title">One place to begin.</h2><p>Choose the kind of work in front of you. Your private space opens after sign-in.</p></div>
+      <div class="cards">
+        <a class="card chats" href="/concierge/sign-in"><span class="glyph" aria-hidden="true">▤</span><strong>Chats</strong><span>Talk through an idea.</span><b aria-hidden="true">↗</b></a>
+        <a class="card notes" href="/concierge/sign-in"><span class="glyph" aria-hidden="true">✎</span><strong>Notes</strong><span>Capture the moment.</span><b aria-hidden="true">↗</b></a>
+        <a class="card studio" href="/concierge/sign-in"><span class="glyph" aria-hidden="true">▦</span><strong>Studio</strong><span>Shape a project.</span><b aria-hidden="true">↗</b></a>
+        <a class="card library" href="/concierge/sign-in"><span class="glyph" aria-hidden="true">◫</span><strong>Library</strong><span>Find your work again.</span><b aria-hidden="true">↗</b></a>
+        <a class="card tutorials" href="/concierge/sign-in"><span class="glyph" aria-hidden="true">✓</span><strong>Tutorials</strong><span>Learn by doing.</span><b aria-hidden="true">↗</b></a>
+        <a class="card demos" href="/concierge/sign-in"><span class="glyph" aria-hidden="true">☆</span><strong>Demos</strong><span>See what is possible.</span><b aria-hidden="true">↗</b></a>
+      </div>
+    </section>
+    <section id="how" class="section how" aria-labelledby="how-title"><div><p class="eyebrow">HOW IT WORKS</p><h2 id="how-title">Your phone is the key.</h2><p>Open Concierge on your phone, scan the Web sign-in code and approve the matching number. Your Web workspace stays on this browser.</p><a class="primary" href="/concierge/sign-in">Sign in with your phone <span aria-hidden="true">↗</span></a></div><div class="steps"><span>01 <strong>Start here</strong></span><span>02 <strong>Scan on your phone</strong></span><span>03 <strong>Make something</strong></span></div></section>
+  </main>
+  <footer><span>Concierge <small>by Circle</small></span><span>We work so you don’t have to.</span></footer>
+</body>
+</html>

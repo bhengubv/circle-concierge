@@ -1,0 +1,103 @@
+@using Concierge.Shared.Identity
+@using Concierge.Shared.Butler
+@inject IServiceProvider Services
+@inject IButlerAccountSession Account
+
+@if (_scanner is not null && _inbox is not null)
+{
+    <section class="sheet-group web-scan-entry" aria-label="Concierge Web sign-in">
+        @if (_connected is null)
+        {
+            <p class="row-sub">Checking your online session…</p>
+        }
+        else if (_connected == false)
+        {
+            <p class="row-name">Sign in on this phone to connect Concierge Web.</p>
+            <ButlerAccountSettings IsHandheld="true" SignedIn="RefreshStatusAsync" />
+        }
+        else if (_authorizationReady == false)
+        {
+            <p class="row-sub">Your online session is unavailable. Check your connection, then try again.</p>
+            <button class="btn" type="button" @onclick="RefreshStatusAsync">Check online session</button>
+        }
+        else
+        {
+            <p class="row-sub">Your phone is ready to approve a Web sign-in.</p>
+            <button class="btn btn-primary web-scan-button" type="button" disabled="@_busy" @onclick="ScanAsync">
+                Scan QR Code to Sign In
+            </button>
+        }
+        @if (!string.IsNullOrWhiteSpace(_message))
+        {
+            <p class="row-sub" role="status">@_message</p>
+        }
+    </section>
+}
+
+@code {
+    private IPhoneQrScanner? _scanner;
+    private PhoneQrInbox? _inbox;
+    private bool? _connected;
+    private bool _authorizationReady;
+    private bool _busy;
+    private string? _message;
+
+    protected override async Task OnInitializedAsync()
+    {
+        _scanner = Services.GetService(typeof(IPhoneQrScanner)) as IPhoneQrScanner;
+        _inbox = Services.GetService(typeof(PhoneQrInbox)) as PhoneQrInbox;
+        await RefreshStatusAsync();
+    }
+
+    private async Task RefreshStatusAsync()
+    {
+        try
+        {
+            _connected = (await Account.GetStatusAsync()).IsConnected;
+            _authorizationReady = _connected == true
+                && await Account.GetAuthorizationAsync() is not null;
+            if (_connected == true && !_authorizationReady)
+                _connected = (await Account.GetStatusAsync()).IsConnected;
+        }
+        catch (Exception)
+        {
+            _connected ??= false;
+            _authorizationReady = false;
+        }
+    }
+
+    private async Task ScanAsync()
+    {
+        if (_scanner is null || _inbox is null) return;
+        await RefreshStatusAsync();
+        if (_connected != true || !_authorizationReady)
+        {
+            _message = "Sign in on this phone before scanning a Web sign-in code.";
+            return;
+        }
+        _busy = true;
+        _message = null;
+        try
+        {
+            var link = await _scanner.ScanAsync();
+            if (link is null)
+            {
+                _message = "No code was scanned. Point the camera at the code on Concierge Web.";
+                return;
+            }
+            var requestId = BrowserPairingLink.ReadRequestId(link, PhoneQrInbox.TrustedStudio);
+            if (requestId is null || !_inbox.Offer(new Uri($"concierge://pair/{requestId}")))
+                _message = "Scan a Concierge Web sign-in code from studio.circleos.co.za.";
+        }
+        catch (InvalidOperationException error)
+        {
+            _message = error.Message;
+        }
+        catch (Exception error) when (error is UnauthorizedAccessException
+            or TaskCanceledException or NotSupportedException)
+        {
+            _message = "The camera could not open. Check camera permission and try again.";
+        }
+        finally { _busy = false; }
+    }
+}

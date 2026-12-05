@@ -768,7 +768,8 @@
 
     @if (_settingsOpen)
     {
-        <Settings OnClose="@(() => _settingsOpen = false)" />
+        <Settings OnClose="@(() => _settingsOpen = false)"
+                  IsHandheld="@(OperatingSystem.IsAndroid() || OperatingSystem.IsIOS())" />
     }
 
     @if (_toolsAndFeaturesOpen)

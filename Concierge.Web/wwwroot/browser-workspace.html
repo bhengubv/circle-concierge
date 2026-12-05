@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Concierge</title>
+  <link rel="icon" href="./favicon.png">
+  <link rel="stylesheet" href="./_content/Concierge.Shared.Components/lib/circlemetro/tokens.css">
+  <link rel="stylesheet" href="./browser-workspace.css">
+  <script type="module" src="./browser-workspace.mjs"></script>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand"><span class="ring" aria-hidden="true"></span><div><strong>Concierge</strong><small>by Circle</small></div></div>
+    <div class="top-actions"><span id="local-status">Opening your space…</span><button id="theme" type="button" aria-label="Switch appearance" title="Switch appearance">☼</button><button id="signout" type="button">Sign out</button></div>
+  </header>
+  <div class="shell">
+    <nav aria-label="Workspace" class="nav">
+      <button type="button" data-view="home" aria-current="page">Home</button>
+      <button type="button" data-view="chats">Chats</button>
+      <button type="button" data-view="notes">Notes</button>
+      <button type="button" data-view="studio">Studio</button>
+      <button type="button" data-view="library">Library</button>
+    </nav>
+    <main id="content" tabindex="-1" aria-live="polite">
+      <section class="intro"><p class="eyebrow">YOUR SPACE</p><h1>Good to see you.</h1><p>Opening your private workspace on this browser…</p></section>
+    </main>
+  </div>
+  <div id="alert" role="alert" hidden></div>
+</body>
+</html>

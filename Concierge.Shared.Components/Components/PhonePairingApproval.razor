@@ -1,0 +1,201 @@
+@using Concierge.Shared.Butler
+@using Concierge.Shared.Identity
+@inject PhoneQrInbox Inbox
+@inject PhoneQrApprovalClient Pairing
+@inject IButlerAccountSession Account
+@implements IDisposable
+
+@if (Inbox.PendingRequestId is not null)
+{
+    <div class="pair-scrim">
+        <section class="pair-card" role="dialog" aria-modal="true" aria-labelledby="pair-title">
+            <span class="pair-mark" aria-hidden="true">◯</span>
+            <h2 id="pair-title">Sign in to Concierge Web?</h2>
+            @if (_loading)
+            {
+                <p>Checking the request…</p>
+            }
+            else if (_details is null)
+            {
+                <p>This request has expired or could not be verified. Start again on the Web.</p>
+                <button type="button" class="pair-secondary" @onclick="Close">Close</button>
+            }
+            else
+            {
+                <p class="pair-site">@_details.Site</p>
+                <p>Check that this number matches the one on the Web:</p>
+                <p class="pair-code">@_details.DisplayCode</p>
+                <p>Your phone will approve a sign-in for that browser.</p>
+                @if (_accountConnected)
+                {
+                    <div class="pair-actions">
+                        <button type="button" class="pair-primary" disabled="@_busy" @onclick="ApproveAsync">Approve sign-in</button>
+                        <button type="button" class="pair-secondary" disabled="@_busy" @onclick="DeclineAsync">Decline</button>
+                    </div>
+                }
+                else
+                {
+                    <p>Sign in to your online account on this phone first.</p>
+                    <p>Open Settings → Sign In: Online, then scan a new Web code.</p>
+                    <button type="button" class="pair-secondary" @onclick="Close">Close</button>
+                }
+            }
+            @if (!string.IsNullOrWhiteSpace(_message))
+            {
+                <p role="status">@_message</p>
+            }
+        </section>
+    </div>
+}
+
+@code {
+    private PhonePairingDetails? _details;
+    private bool _loading;
+    private bool _busy;
+    private bool _accountConnected;
+    private string? _message;
+    private int _loadVersion;
+    private bool _disposed;
+
+    protected override void OnInitialized()
+    {
+        Inbox.Changed += OnInboxChanged;
+        if (Inbox.PendingRequestId is not null) _ = InvokeAsync(LoadAsync);
+    }
+
+    private void OnInboxChanged() => _ = InvokeAsync(LoadAsync);
+
+    private async Task LoadAsync()
+    {
+        var version = ++_loadVersion;
+        var id = Inbox.PendingRequestId;
+        _details = null;
+        _message = null;
+        if (id is null) { _loading = false; StateHasChanged(); return; }
+        _loading = true;
+        StateHasChanged();
+        try
+        {
+            var details = await Pairing.InspectAsync(id);
+            if (!IsCurrent(version, id)) return;
+            var connected = (await Account.GetStatusAsync()).IsConnected;
+            if (!IsCurrent(version, id)) return;
+            _details = details;
+            _accountConnected = connected;
+        }
+        catch (InvalidOperationException)
+        {
+            if (IsCurrent(version, id))
+                _message = "Concierge's Web sign-in address is not trusted. Sign-in is unavailable.";
+        }
+        catch (Exception error) when (error is HttpRequestException or TaskCanceledException)
+        {
+            if (IsCurrent(version, id))
+                _message = "Concierge Web could not be reached. Check your connection and try again.";
+        }
+        finally
+        {
+            if (IsCurrent(version, id))
+            {
+                _loading = false;
+                StateHasChanged();
+            }
+        }
+    }
+
+    private bool IsCurrent(int version, string id)
+        => !_disposed && version == _loadVersion && Inbox.PendingRequestId == id;
+
+    private Task ApproveAsync() => DecideAsync();
+
+    private async Task DeclineAsync()
+    {
+        var details = _details;
+        var deviceId = Inbox.DeviceId;
+        if (_busy || details is null || Inbox.PendingRequestId != details.RequestId
+            || string.IsNullOrWhiteSpace(deviceId)) return;
+        _busy = true;
+        _message = null;
+        try
+        {
+            var result = await Pairing.DecideWithResultAsync(details, false, deviceId);
+            if (!IsCurrent(_loadVersion, details.RequestId)) return;
+            if (result.Succeeded || result.Failure == PhonePairDecisionFailure.Expired)
+            {
+                Inbox.Clear();
+                return;
+            }
+            _message = result.Failure switch
+            {
+                PhonePairDecisionFailure.OnlineSessionUnavailable => "Your online session is unavailable. Sign in again, then retry Decline.",
+                PhonePairDecisionFailure.WebUnauthorized => "Concierge Web could not confirm Decline. The browser is still waiting. Try again.",
+                _ => "Concierge Web could not confirm Decline. The browser is still waiting. Try again.",
+            };
+        }
+        catch (Exception error) when (error is HttpRequestException or TaskCanceledException)
+        {
+            if (Inbox.PendingRequestId == details.RequestId)
+                _message = "Concierge Web could not be reached. The browser is still waiting. Try again.";
+        }
+        catch (InvalidOperationException)
+        {
+            if (Inbox.PendingRequestId == details.RequestId)
+                _message = "Concierge Web's sign-in address is not trusted. The browser is still waiting.";
+        }
+        finally { _busy = false; }
+    }
+
+    private async Task DecideAsync()
+    {
+        var id = Inbox.PendingRequestId;
+        if (_busy || id is null || _details is null || _details.RequestId != id
+            || string.IsNullOrWhiteSpace(Inbox.DeviceId)) return;
+        _busy = true;
+        _message = null;
+        try
+        {
+            var result = await Pairing.DecideWithResultAsync(_details, true, Inbox.DeviceId);
+            if (Inbox.PendingRequestId != id || _disposed) return;
+            if (result.Succeeded) Inbox.Clear();
+            else _message = result.Failure switch
+            {
+                PhonePairDecisionFailure.OnlineSessionUnavailable => "Your online session needs attention. Open Settings → Sign In: Online.",
+                PhonePairDecisionFailure.WebUnauthorized => "Concierge Web could not verify this sign-in. Your phone is still signed in. Try again later.",
+                PhonePairDecisionFailure.Expired => "This code expired. Get a new code on the Web and scan it again.",
+                PhonePairDecisionFailure.WebRejected or PhonePairDecisionFailure.InvalidRequest => "Concierge Web rejected this request. Get a new Web code and try again.",
+                PhonePairDecisionFailure.InvalidOwner => "Your online account identity could not be verified on this phone.",
+                _ => "Concierge Web could not complete this request. Try again.",
+            };
+        }
+        catch (InvalidOperationException)
+        {
+            if (Inbox.PendingRequestId != id || _disposed) return;
+            _message = "Concierge's Web sign-in address is not trusted. Sign-in is unavailable.";
+        }
+        catch (Exception error) when (error is HttpRequestException or TaskCanceledException)
+        {
+            if (Inbox.PendingRequestId != id || _disposed) return;
+            _message = "Concierge Web could not be reached. Try again.";
+        }
+        catch (Exception error) when (error is System.Security.Cryptography.CryptographicException
+            or FormatException or ArgumentException)
+        {
+            if (Inbox.PendingRequestId != id || _disposed) return;
+            _message = "This phone could not protect the browser's private workspace. Get a new Web code and try again.";
+        }
+        catch (Exception)
+        {
+            if (Inbox.PendingRequestId != id || _disposed) return;
+            _message = "Concierge Web could not complete this request. Try again.";
+        }
+        finally { _busy = false; }
+    }
+
+    private void Close() => Inbox.Clear();
+    public void Dispose()
+    {
+        _disposed = true;
+        ++_loadVersion;
+        Inbox.Changed -= OnInboxChanged;
+    }
+}

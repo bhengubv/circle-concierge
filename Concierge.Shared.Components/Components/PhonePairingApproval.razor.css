@@ -1,0 +1,20 @@
+.pair-scrim { position: fixed; inset: 0; z-index: 10000; display: grid; place-items: center;
+  padding: 1rem; background: rgb(2 12 24 / 78%); backdrop-filter: blur(12px); }
+.pair-card { width: min(100%, 26rem); max-height: 90dvh; overflow: auto; padding: 1.5rem;
+  color: var(--cm-color-text-primary); background: linear-gradient(145deg,
+    var(--cm-color-accent-soft), var(--cm-color-surface-raised) 72%);
+  border: 1px solid var(--cm-color-accent); border-radius: var(--cm-radius-sheet);
+  box-shadow: 0 24px 72px rgb(0 0 0 / 35%); }
+.pair-mark { color: var(--cm-color-accent); font-size: 2.5rem; line-height: 1; }
+.pair-card h2 { font-size: 1.55rem; line-height: 1.15; margin: .7rem 0 1rem; }
+.pair-card p { line-height: 1.45; }
+.pair-site { color: var(--cm-color-accent-text); font-weight: 700; }
+.pair-code { color: var(--cm-color-text-primary); font-size: 2rem; font-weight: 800;
+  letter-spacing: .16em; margin: .5rem 0 1rem; }
+.pair-actions { display: flex; flex-wrap: wrap; gap: .65rem; margin-top: 1.4rem; }
+.pair-primary, .pair-secondary { min-height: var(--cm-target-min); padding: .7rem 1rem;
+  border-radius: var(--cm-radius-control); border: 1px solid var(--cm-color-accent);
+  font: inherit; font-weight: 700; }
+.pair-primary { background: var(--cm-color-accent); color: var(--cm-color-on-accent); }
+.pair-secondary { background: var(--cm-color-surface); color: var(--cm-color-text-primary); }
+.pair-primary:disabled, .pair-secondary:disabled { opacity: .55; }

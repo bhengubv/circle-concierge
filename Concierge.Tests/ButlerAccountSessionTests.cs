@@ -8,6 +8,132 @@ namespace Concierge.Tests;
 public sealed class ButlerAccountSessionTests
 {
     [Fact]
+    public async Task Mobile_sign_in_requests_one_SMS_and_keeps_tokens_empty_until_code_verification()
+    {
+        var store = new MemoryTokenStore();
+        string? path = null;
+        string? body = null;
+        var session = CreateSession(store, request =>
+        {
+            path = request.RequestUri?.AbsolutePath;
+            body = request.Content?.ReadAsStringAsync().GetAwaiter().GetResult();
+            return Json(HttpStatusCode.OK, """{"data":{"passwordExpiresAt":"2099-01-01T00:00:00Z"}}""");
+        });
+
+        var result = await session.RequestMobileCodeAsync("082 123 4567");
+
+        Assert.True(result.Sent);
+        Assert.True(await session.HasPendingMobileCodeAsync());
+        Assert.Equal("/api/auth/mobile/login", path);
+        Assert.Contains("\"mobileNumber\":\"27821234567\"", body);
+        Assert.Contains("\"clientId\":\"concierge\"", body);
+        Assert.Null(await store.LoadAsync());
+    }
+
+    [Fact]
+    public async Task Pending_mobile_code_can_be_cancelled_without_another_auth_request()
+    {
+        var requests = 0;
+        var session = CreateSession(new MemoryTokenStore(), _ =>
+        {
+            requests++;
+            return Json(HttpStatusCode.OK, """{"data":{"passwordExpiresAt":"2099-01-01T00:00:00Z"}}""");
+        });
+
+        Assert.True((await session.RequestMobileCodeAsync("0821234567")).Sent);
+        Assert.True(await session.HasPendingMobileCodeAsync());
+        await session.CancelPendingMobileCodeAsync();
+        Assert.False(await session.HasPendingMobileCodeAsync());
+        Assert.Equal(1, requests);
+    }
+
+    [Fact]
+    public async Task Mobile_code_verification_stores_the_AuthAPI_session()
+    {
+        var store = new MemoryTokenStore();
+        var requests = new Queue<HttpResponseMessage>([
+            Json(HttpStatusCode.OK, """{"data":{"passwordExpiresAt":"2099-01-01T00:00:00Z"}}"""),
+            Json(HttpStatusCode.OK, LoginResponse("sms-access", DateTimeOffset.UtcNow.AddMinutes(10))),
+        ]);
+        string? verifyPath = null;
+        string? verifyBody = null;
+        var session = CreateSession(store, request =>
+        {
+            if (request.RequestUri?.AbsolutePath.EndsWith("/verify", StringComparison.Ordinal) == true)
+            {
+                verifyPath = request.RequestUri.AbsolutePath;
+                verifyBody = request.Content?.ReadAsStringAsync().GetAwaiter().GetResult();
+            }
+            return requests.Dequeue();
+        });
+
+        Assert.True((await session.RequestMobileCodeAsync("0821234567")).Sent);
+        var result = await session.VerifyMobileCodeAsync("123456");
+
+        Assert.Equal(ButlerSignInState.Connected, result.State);
+        Assert.Equal("/api/auth/mobile/login/verify", verifyPath);
+        Assert.Contains("\"sessionPassword\":\"123456\"", verifyBody);
+        Assert.Contains("\"clientId\":\"concierge\"", verifyBody);
+        Assert.Equal("sms-access", (await store.LoadAsync())?.AccessToken);
+    }
+
+    [Fact]
+    public async Task Invalid_mobile_number_never_requests_an_SMS()
+    {
+        var sent = 0;
+        var session = CreateSession(new MemoryTokenStore(), _ =>
+        {
+            sent++;
+            return Json(HttpStatusCode.OK, "{}");
+        });
+
+        var result = await session.RequestMobileCodeAsync("123");
+
+        Assert.False(result.Sent);
+        Assert.Equal(0, sent);
+    }
+
+    [Fact]
+    public async Task Expired_mobile_code_is_rejected_without_a_verification_request()
+    {
+        var sent = 0;
+        var session = CreateSession(new MemoryTokenStore(), _ =>
+        {
+            sent++;
+            return Json(HttpStatusCode.OK, """{"data":{"passwordExpiresAt":"2000-01-01T00:00:00Z"}}""");
+        });
+
+        Assert.True((await session.RequestMobileCodeAsync("0821234567")).Sent);
+        var result = await session.VerifyMobileCodeAsync("123456");
+
+        Assert.Equal(ButlerSignInState.Failed, result.State);
+        Assert.Contains("expired", result.Message);
+        Assert.Equal(1, sent);
+    }
+
+    [Fact]
+    public async Task Mobile_code_can_require_an_additional_factor_without_saving_a_session_early()
+    {
+        var store = new MemoryTokenStore();
+        var requests = new Queue<HttpResponseMessage>([
+            Json(HttpStatusCode.OK, """{"data":{"passwordExpiresAt":"2099-01-01T00:00:00Z"}}"""),
+            Json(HttpStatusCode.OK, """{"twoFactorRequired":true,"data":{"twoFactorToken":"sms-challenge"}}"""),
+            Json(HttpStatusCode.OK, LoginResponse("two-factor-access", DateTimeOffset.UtcNow.AddMinutes(10))),
+        ]);
+        var session = CreateSession(store, _ => requests.Dequeue());
+
+        Assert.True((await session.RequestMobileCodeAsync("0821234567")).Sent);
+        Assert.Equal(ButlerSignInState.NeedsTwoFactor,
+            (await session.VerifyMobileCodeAsync("123456")).State);
+        Assert.Null(await store.LoadAsync());
+        Assert.True((await session.GetStatusAsync()).NeedsTwoFactor);
+
+        Assert.Equal(ButlerSignInState.Connected,
+            (await session.CompleteTwoFactorAsync("654321")).State);
+        Assert.Equal("two-factor-access", (await store.LoadAsync())?.AccessToken);
+    }
+
+    [Fact]
     public async Task Sign_in_stores_the_TGN_identity_and_tokens_without_exposing_them_in_status()
     {
         var store = new MemoryTokenStore();

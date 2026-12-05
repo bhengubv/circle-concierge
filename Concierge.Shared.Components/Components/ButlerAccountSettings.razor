@@ -1,5 +1,7 @@
 @using Concierge.Shared.Butler
+@using Concierge.Shared.Identity
 @inject IButlerAccountSession ButlerSession
+@inject IServiceProvider Services
 
 <div class="rows" aria-live="polite">
     @if (_status is null)
@@ -17,6 +19,12 @@
             <span class="state"><span class="dot dot-done" aria-hidden="true"></span>Connected</span>
         </div>
         <p class="row-sub">This account connects TheGeekNetwork services, including Butler and your wallet. Concierge works locally without signing in. Connecting does not approve a purchase or transfer.</p>
+        @if (IsHandheld && _webPairing is not null && !string.IsNullOrWhiteSpace(_webInbox?.DeviceId))
+        {
+            <button class="btn" type="button" disabled="@_busy" @onclick="RevokeWebSessionsAsync">
+                Sign out Web browsers
+            </button>
+        }
         <button class="btn" type="button" disabled="@_busy" @onclick="SignOutAsync">
             @(_busy ? "Disconnecting…" : "Disconnect online account")
         </button>
@@ -32,14 +40,39 @@
     }
     else
     {
-        <p class="row-sub">Use your TheGeekNetwork account for online services and your wallet. Concierge works locally without it. Your password is not saved.</p>
-        <input class="comp-input online-account-field" type="text" autocomplete="username" placeholder="Email or mobile number"
-               aria-label="TheGeekNetwork account email or mobile number" @bind="_emailOrMobile" />
-        <input class="comp-input online-account-field" type="password" autocomplete="current-password" placeholder="Password"
-               aria-label="TheGeekNetwork account password" @bind="_password" />
-        <button class="btn btn-primary" type="button" disabled="@(_busy || string.IsNullOrWhiteSpace(_emailOrMobile) || string.IsNullOrWhiteSpace(_password))" @onclick="SignInAsync">
-            @(_busy ? "Signing in…" : IsHandheld ? "Sign In: Online" : "Sign in to online account")
-        </button>
+        @if (IsHandheld)
+        {
+            @if (_mobileCodeSent)
+            {
+                <p class="row-sub">Enter the code sent to your phone.</p>
+                <input class="comp-input online-account-field" type="text" inputmode="numeric" autocomplete="one-time-code"
+                       placeholder="Six-digit code" aria-label="Text message sign-in code" @bind="_mobileCode" />
+                <button class="btn btn-primary" type="button" disabled="@(_busy || _mobileCode.Length != 6)" @onclick="VerifyMobileCodeAsync">
+                    @(_busy ? "Checking…" : "Verify code")
+                </button>
+                <button class="btn" type="button" disabled="@_busy" @onclick="ChangeMobileNumber">Change number</button>
+            }
+            else
+            {
+                <p class="row-sub">Sign in to your TheGeekNetwork online account. Concierge also works without an online account.</p>
+                <input class="comp-input online-account-field" type="tel" inputmode="tel" autocomplete="tel-national"
+                       placeholder="South African mobile number" aria-label="TheGeekNetwork mobile number" @bind="_mobileNumber" />
+                <button class="btn btn-primary" type="button" disabled="@(_busy || string.IsNullOrWhiteSpace(_mobileNumber))" @onclick="RequestMobileCodeAsync">
+                    @(_busy ? "Sending…" : "Text me a sign-in code")
+                </button>
+            }
+        }
+        else
+        {
+            <p class="row-sub">Use your TheGeekNetwork account for online services and your wallet. Concierge works locally without it. Your password is not saved.</p>
+            <input class="comp-input online-account-field" type="text" autocomplete="username" placeholder="Email or mobile number"
+                   aria-label="TheGeekNetwork account email or mobile number" @bind="_emailOrMobile" />
+            <input class="comp-input online-account-field" type="password" autocomplete="current-password" placeholder="Password"
+                   aria-label="TheGeekNetwork account password" @bind="_password" />
+            <button class="btn btn-primary" type="button" disabled="@(_busy || string.IsNullOrWhiteSpace(_emailOrMobile) || string.IsNullOrWhiteSpace(_password))" @onclick="SignInAsync">
+                @(_busy ? "Signing in…" : "Sign in to online account")
+            </button>
+        }
     }
     @if (!string.IsNullOrWhiteSpace(_message))
     {
@@ -55,16 +88,45 @@
     private string _emailOrMobile = string.Empty;
     private string _password = string.Empty;
     private string _code = string.Empty;
+    private string _mobileNumber = string.Empty;
+    private string _mobileCode = string.Empty;
+    private bool _mobileCodeSent;
     private string? _message;
     private bool _busy;
+    private PhoneQrApprovalClient? _webPairing;
+    private PhoneQrInbox? _webInbox;
 
-    protected override async Task OnInitializedAsync() => await RefreshAsync();
+    protected override async Task OnInitializedAsync()
+    {
+        _webPairing = Services.GetService(typeof(PhoneQrApprovalClient)) as PhoneQrApprovalClient;
+        _webInbox = Services.GetService(typeof(PhoneQrInbox)) as PhoneQrInbox;
+        await RefreshAsync();
+    }
+
+    private async Task RevokeWebSessionsAsync()
+    {
+        if (_webPairing is null || string.IsNullOrWhiteSpace(_webInbox?.DeviceId)) return;
+        _busy = true;
+        try
+        {
+            _message = await _webPairing.RevokeWebSessionsAsync(_webInbox.DeviceId)
+                ? "Web browsers signed out. Local browser files remain on those devices."
+                : "Could not sign out Web browsers. Check your online connection and try again.";
+        }
+        catch (Exception error) when (error is HttpRequestException or TaskCanceledException or InvalidOperationException)
+        {
+            _message = "Concierge Web could not be reached. Try again.";
+        }
+        finally { _busy = false; }
+    }
 
     private async Task RefreshAsync()
     {
         try
         {
             _status = await ButlerSession.GetStatusAsync();
+            _mobileCodeSent = IsHandheld && !_status.IsConnected
+                && await ButlerSession.HasPendingMobileCodeAsync();
         }
         catch (Exception)
         {
@@ -78,6 +140,38 @@
         var password = _password;
         _password = string.Empty;
         await RunAsync(() => ButlerSession.SignInAsync(_emailOrMobile, password));
+    }
+
+    private async Task RequestMobileCodeAsync()
+    {
+        _busy = true;
+        _message = null;
+        try
+        {
+            var result = await ButlerSession.RequestMobileCodeAsync(_mobileNumber);
+            _mobileCodeSent = result.Sent;
+            _message = result.Message;
+        }
+        catch (Exception)
+        {
+            _message = "Online sign-in could not be reached. Check your connection and try again.";
+        }
+        finally { _busy = false; }
+    }
+
+    private async Task VerifyMobileCodeAsync()
+    {
+        var code = _mobileCode;
+        _mobileCode = string.Empty;
+        await RunAsync(() => ButlerSession.VerifyMobileCodeAsync(code));
+    }
+
+    private async Task ChangeMobileNumber()
+    {
+        await ButlerSession.CancelPendingMobileCodeAsync();
+        _mobileCodeSent = false;
+        _mobileCode = string.Empty;
+        _message = null;
     }
 
     private async Task VerifyAsync()

@@ -6,11 +6,15 @@ using AndroidX.Core.View;
 
 namespace Concierge;
 
-[Activity(Theme = "@style/Concierge.SplashTheme", MainLauncher = true, WindowSoftInputMode = SoftInput.AdjustResize, ConfigurationChanges = ConfigChanges.ScreenSize | ConfigChanges.Orientation | ConfigChanges.UiMode | ConfigChanges.ScreenLayout | ConfigChanges.SmallestScreenSize | ConfigChanges.Density)]
+[Activity(Theme = "@style/Concierge.SplashTheme", MainLauncher = true, Exported = true, WindowSoftInputMode = SoftInput.AdjustResize, ConfigurationChanges = ConfigChanges.ScreenSize | ConfigChanges.Orientation | ConfigChanges.UiMode | ConfigChanges.ScreenLayout | ConfigChanges.SmallestScreenSize | ConfigChanges.Density)]
+[IntentFilter(new[] { global::Android.Content.Intent.ActionView },
+    Categories = new[] { global::Android.Content.Intent.CategoryDefault, global::Android.Content.Intent.CategoryBrowsable },
+    DataScheme = "concierge", DataHost = "pair")]
 public class MainActivity : MauiAppCompatActivity
 {
     private const int CircleAiLinkRequest = 0xC1A3;
     private TaskCompletionSource<bool>? _circleAiLink;
+    private Uri? _pendingPairLink;
 
     // Start FOR RESULT: Android supplies the real calling package to Circle AI.
     // No client-written grant, signature bypass, or impersonated approval.
@@ -58,6 +62,7 @@ public class MainActivity : MauiAppCompatActivity
     protected override void OnResume()
     {
         base.OnResume();
+        DeliverPairingLink();
         if (Microsoft.Maui.MauiApplication.Current?.Services.GetService(typeof(Concierge.Platforms.Android.AndroidCircleAiSharedService))
             is Concierge.Platforms.Android.AndroidCircleAiSharedService service) service.InvalidateReads();
     }
@@ -93,6 +98,7 @@ public class MainActivity : MauiAppCompatActivity
             $"Registered Android resource probe: available={initialResources.RamAvailableBytes}, total={initialResources.RamTotalBytes}, storage={initialResources.StorageFreeBytes}.");
 
         base.OnCreate(savedInstanceState);
+        OfferPairingLink(Intent);
 
         var content = Window?.DecorView?.FindViewById(Android.Resource.Id.Content);
         if (content is null)
@@ -102,6 +108,33 @@ public class MainActivity : MauiAppCompatActivity
 
         ViewCompat.SetOnApplyWindowInsetsListener(content, new InsetPadding());
         ViewCompat.RequestApplyInsets(content);
+    }
+
+    protected override void OnNewIntent(global::Android.Content.Intent? intent)
+    {
+        base.OnNewIntent(intent);
+        if (intent is null) return;
+        SetIntent(intent, null);
+        OfferPairingLink(intent);
+    }
+
+    private void OfferPairingLink(global::Android.Content.Intent? intent)
+    {
+        var raw = intent?.Data?.ToString();
+        if (raw is null || !Uri.TryCreate(raw, UriKind.Absolute, out var link)) return;
+        _pendingPairLink = link;
+        DeliverPairingLink();
+    }
+
+    private void DeliverPairingLink()
+    {
+        if (_pendingPairLink is null) return;
+        if (Microsoft.Maui.MauiApplication.Current?.Services.GetService(typeof(Concierge.Shared.Identity.PhoneQrInbox))
+            is Concierge.Shared.Identity.PhoneQrInbox inbox)
+        {
+            inbox.Offer(_pendingPairLink);
+            _pendingPairLink = null;
+        }
     }
 
     private sealed class InsetPadding : Java.Lang.Object, IOnApplyWindowInsetsListener

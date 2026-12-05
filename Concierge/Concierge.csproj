@@ -146,6 +146,9 @@
     <ItemGroup Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'android'">
         <PackageReference Include="FFmpegKit.Net.Full.Android" Version="8.1.2.5" />
     </ItemGroup>
+    <ItemGroup Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'android' or $([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'ios'">
+        <PackageReference Include="ZXing.Net.Maui.Controls" Version="0.10.4" />
+    </ItemGroup>
 
     <!-- Removes transitive desktop Whisper binaries from Apple mobile bundles. The
          verified MIT-licensed package is in the existing Concierge-local feed. -->

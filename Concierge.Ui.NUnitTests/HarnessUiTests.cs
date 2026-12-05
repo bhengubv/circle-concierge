@@ -27,7 +27,8 @@ public sealed class HarnessUiTests
         social.QuerySelector("button")!.Click();
 
         Assert.That(enabled, Is.EquivalentTo(new[] { "marketing-growth", "media-publishing-content-operations" }));
-        Assert.That(social.QuerySelector("a")!.GetAttribute("href"), Is.EqualTo($"/projects?starter=social-media-manager&conversation={conversationId}"));
+        // The relative route also works when Concierge is hosted under /concierge.
+        Assert.That(social.QuerySelector("a")!.GetAttribute("href"), Is.EqualTo($"projects?starter=social-media-manager&conversation={conversationId}"));
         Assert.That(rendered.Markup, Does.Contain("Desktop only"));
     }
 
